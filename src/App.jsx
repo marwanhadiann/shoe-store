@@ -11,6 +11,19 @@ import PelangganPage from "./pages/PelangganPage";
 import LaporanPage from "./pages/LaporanPage";
 import UserPage from "./pages/UserPage";
 
+// Import data awal dari mockData.js untuk dijadikan state terpusat
+
+import {
+  users as initialUsers,
+  shoeProducts as initialProducts,
+  categories as initialCategories,
+  brands as initialBrands,
+  customers as initialCustomer,
+  salesTransactions as initialTransactions,
+  stockMutations as initialStocksMutations,
+} from "./data/mockData";
+import { useState } from "react";
+
 // Peta halaman statis untuk mempermudah pratinjau halaman atau integrasi router nanti
 const PAGE_MAP = {
   Login: {
@@ -60,44 +73,62 @@ const PAGE_MAP = {
   },
 };
 
-/**
- * Ubah nilai ACTIVE_PAGE_KEY di bawah ini untuk mengganti halaman yang tampil:
- * Pilihan:
- * - 'Login'
- * - 'Dashboard'
- * - 'Transaksi Kasir' (Default)
- * - 'Produk & Varian'
- * - 'Kategori & Merek'
- * - 'Inventori & Stok'
- * - 'Data Pelanggan'
- * - 'Laporan'
- * - 'Manajemen User'
- */
-const ACTIVE_PAGE_KEY = "Transaksi Kasir";
-
 export default function App() {
-  if (ACTIVE_PAGE_KEY === "Login") {
-    return <LoginPage />;
+  const [currentUser, setCurrentUser] = useState(null);
+  const [activeMenu, setActiveMenu] = useState("Dashboard");
+  const [users, setUsers] = useState(initialUsers);
+  const [products, setProducts] = useState(initialProducts);
+  const [categories, setCategories] = useState(initialCategories);
+  const [brands, setBrands] = useState(initialBrands);
+  const [customers, setCustomers] = useState(initialCustomer);
+  const [trancsactions, setTransactions] = useState(initialTransactions);
+  const [stockMutations, setStockMutations] = useState(initialStocksMutations);
+
+  const handleLogin = (loggedInUser) => {
+    setCurrentUser(loggedInUser);
+    setActiveMenu(
+      loggedInUser.role === "Admin / Kasir" ? "Transaksi Kasir" : "Dashboard",
+    );
+  };
+
+  const handleLogout = () => {
+    setCurrentUser(null);
+    setActiveMenu("Dashboard");
+  };
+
+  if (!currentUser) {
+    return <LoginPage users={users} onLogin={handleLogin} />;
   }
 
-  const activeConfig = PAGE_MAP[ACTIVE_PAGE_KEY] || PAGE_MAP["Transaksi Kasir"];
+  const activeConfig = PAGE_MAP[activeMenu] || PAGE_MAP["Dashboard"];
   const ActivePageComponent = activeConfig.component;
 
   return (
-    // <LoginPage />
     <MainLayout
-      activeMenu={ACTIVE_PAGE_KEY}
+      currentUser={currentUser}
+      activeMenu={activeMenu}
       pageTitle={activeConfig.title}
       pageSubtitle={activeConfig.subtitle}
+      onSelectMenu={setActiveMenu}
+      onLogout={handleLogout}
     >
-    {/* <DashboardPage/> */}
-    {/* <InventoriPage/> */}
-    {/* <KasirPage/> */}
-    {/* <KategoriMerekPage/> */}
-    {/* <LaporanPage/> */}
-    {/* <PelangganPage/> */}
-    {/* <ProdukPage/> */}
-    <UserPage/>
-    </MainLayout> 
+      <ActivePageComponent
+        currentUser={currentUser}
+        users={users}
+        setUsers={setUsers}
+        products={products}
+        setProducts={setProducts}
+        categories={categories}
+        setCategories={setCategories}
+        brands={brands}
+        setBrands={setBrands}
+        customers={customers}
+        setCustomers={setCustomers}
+        trancsactions={trancsactions}
+        setTransactions={setTransactions}
+        stockMutations={stockMutations}
+        setStockMutations={setStockMutations}
+      />
+    </MainLayout>
   );
 }

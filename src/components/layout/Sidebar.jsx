@@ -8,30 +8,42 @@ import {
   FileBarChart,
   UserCog,
   LogOut,
-  Footprints,
   ShieldCheck,
 } from 'lucide-react';
+import logoImg from '../../assets/logo.png';
 import { storeInfo } from '../../data/mockData';
 
 const navItems = [
-  { label: 'Dashboard', icon: LayoutDashboard },
-  { label: 'Transaksi Kasir', icon: ShoppingBag },
-  { label: 'Produk & Varian', icon: Package },
-  { label: 'Kategori & Merek', icon: Tags },
-  { label: 'Inventori & Stok', icon: Boxes },
-  { label: 'Data Pelanggan', icon: Users },
-  { label: 'Laporan', icon: FileBarChart },
-  { label: 'Manajemen User', icon: UserCog },
+  { label: 'Dashboard', icon: LayoutDashboard, roles: ['Admin / Kasir', 'Pemilik Toko'] },
+  { label: 'Transaksi Kasir', icon: ShoppingBag, roles: ['Admin / Kasir'] },
+  { label: 'Produk & Varian', icon: Package, roles: ['Admin / Kasir', 'Pemilik Toko'] },
+  { label: 'Kategori & Merek', icon: Tags, roles: ['Admin / Kasir'] },
+  { label: 'Inventori & Stok', icon: Boxes, roles: ['Admin / Kasir'] },
+  { label: 'Data Pelanggan', icon: Users, roles: ['Admin / Kasir'] },
+  { label: 'Laporan', icon: FileBarChart, roles: ['Admin / Kasir', 'Pemilik Toko'] },
+  { label: 'Manajemen User', icon: UserCog, roles: ['Admin / Kasir', 'Pemilik Toko'] },
 ];
 
-export default function Sidebar({ activeMenu = 'Transaksi Kasir' }) {
+export default function Sidebar({ 
+  currentUser,
+  activeMenu = 'Dashboard',
+  onSelectMenu,
+  onLogout,
+}) {
+  const visibleNavItems = navItems.filter((item) => 
+  item.roles.includes(currentUser?.role))
+
+  const isKasir = currentUser?.role === 'Admin / Kasir'
+  const isOwner = currentUser?.role === 'Pemilik Toko'
   return (
     <aside className="w-64 shrink-0 bg-white border-r border-slate-200 flex flex-col h-screen sticky top-0">
       {/* Brand / Logo Toko Sepatu */}
       <div className="px-5 py-5 border-b border-slate-200 flex items-center gap-3">
-        <div className="w-10 h-10 rounded-xl bg-[#F86C6B] text-white flex items-center justify-center shadow-sm shrink-0">
-          <Footprints className="w-5 h-5" />
-        </div>
+        <img
+          src={logoImg}
+          alt={`Logo ${storeInfo.name}`}
+          className="w-10 h-10 rounded-xl shadow-sm shrink-0 object-contain"
+        />
         <div className="min-w-0">
           <h1 className="text-base font-bold text-slate-800 truncate leading-tight">
             {storeInfo.name}
@@ -50,11 +62,12 @@ export default function Sidebar({ activeMenu = 'Transaksi Kasir' }) {
             <ShieldCheck className="w-4 h-4 text-[#F86C6B]" />
           </div>
           <div className="flex flex-wrap gap-1.5">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#F86C6B] text-white">
-              <span className="w-1.5 h-1.5 rounded-full bg-white" />
+            <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors ${ isKasir ? 'bg-[#F86C6B] text-white' : 'bg-white border border-slate-200 text-slate-400'}`}>
+              {isKasir && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
               Admin / Kasir
             </span>
-            <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-medium bg-white border border-slate-200 text-slate-500">
+            <span className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors ${ isOwner ? 'bg-[#F86C6B] text-white' : 'bg-white border border-slate-200 text-slate-400'}`}>
+              {isOwner && <span className='w-1.5 h-1.5 rounded-full bg-white'/>}
               Pemilik Toko
             </span>
           </div>
@@ -66,7 +79,7 @@ export default function Sidebar({ activeMenu = 'Transaksi Kasir' }) {
         <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
           Menu Utama
         </p>
-        {navItems.map((item) => {
+        {visibleNavItems.map((item) => {
           const Icon = item.icon;
           const isActive = item.label === activeMenu;
 
@@ -75,6 +88,7 @@ export default function Sidebar({ activeMenu = 'Transaksi Kasir' }) {
             <button
               key={item.label}
               type="button"
+              onClick={() => onSelectMenu(item.label)}
               className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
                 isActive
                   ? 'bg-[#F86C6B] text-white shadow-sm'
@@ -93,6 +107,7 @@ export default function Sidebar({ activeMenu = 'Transaksi Kasir' }) {
         {/* TODO: Tambahkan state & event handler logout di sini */}
         <button
           type="button"
+          onClick={onLogout}
           className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-rose-50 hover:text-[#F86C6B] hover:border-rose-200 transition-colors cursor-pointer"
         >
           <LogOut className="w-4 h-4" />

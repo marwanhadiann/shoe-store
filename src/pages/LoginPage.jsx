@@ -1,7 +1,48 @@
-import { Footprints, Mail, Lock, Eye, ArrowRight, ShieldCheck, CheckCircle2 } from 'lucide-react';
-import { storeInfo } from '../data/mockData';
+import {
+  Mail,
+  Lock,
+  Eye,
+  ArrowRight,
+  ShieldCheck,
+  CheckCircle2,
+  AlertCircle,
+  EyeOff,
+} from "lucide-react";
+import logoImg from "../assets/logo.png";
+import { storeInfo } from "../data/mockData";
+import { useState } from "react";
 
-export default function LoginPage() {
+export default function LoginPage({ users = [], onLogin }) {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [errorMesage, setErrorMessage] = useState("");
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    setErrorMessage("");
+
+    const foundUser = users.find(
+      (u) =>
+        u.email.toLowerCase() === email.trim().toLowerCase() &&
+        u.password === password,
+    );
+
+    if (!foundUser) {
+      setErrorMessage("Alamat email atau kata sandi yg anda masukkan salah.");
+      return;
+    }
+
+    if (foundUser.status !== "Aktif") {
+      setErrorMessage(
+        "Akun Anda sudah tidak aktif, silahkan hubungi Pemilik Toko",
+      );
+      return;
+    }
+
+    onLogin(foundUser);
+  };
+
   return (
     <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 sm:p-6">
       <div className="w-full max-w-5xl bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden grid grid-cols-1 lg:grid-cols-2">
@@ -12,11 +53,15 @@ export default function LoginPage() {
 
           <div className="relative z-10">
             <div className="flex items-center gap-3 mb-8">
-              <div className="w-11 h-11 rounded-xl bg-[#F86C6B] flex items-center justify-center shadow-sm">
-                <Footprints className="w-6 h-6 text-white" />
-              </div>
+              <img
+                src={logoImg}
+                alt={`Logo ${storeInfo.name}`}
+                className="w-11 h-11 rounded-xl shadow-sm shrink-0 object-contain"
+              />
               <div>
-                <h1 className="text-xl font-bold tracking-tight text-white">{storeInfo.name}</h1>
+                <h1 className="text-xl font-bold tracking-tight text-white">
+                  {storeInfo.name}
+                </h1>
                 <p className="text-xs text-slate-400">{storeInfo.tagline}</p>
               </div>
             </div>
@@ -30,8 +75,9 @@ export default function LoginPage() {
               Kelola Penjualan Sepatu &amp; Stok Ukuran Lebih Cepat.
             </h2>
             <p className="text-sm text-slate-300 leading-relaxed mb-8">
-              Pantau stok varian ukuran 38–44, proses transaksi kasir dalam hitungan detik, dan cetak
-              laporan penjualan harian secara terpusat.
+              Pantau stok varian ukuran 38–44, proses transaksi kasir dalam
+              hitungan detik, dan cetak laporan penjualan harian secara
+              terpusat.
             </p>
 
             <div className="space-y-3 text-sm text-slate-200">
@@ -62,16 +108,28 @@ export default function LoginPage() {
             <span className="text-xs font-semibold uppercase tracking-wider text-[#F86C6B]">
               Autentikasi Pengguna
             </span>
-            <h3 className="text-2xl font-bold text-slate-800 mt-1">Selamat Datang Kembali</h3>
+            <h3 className="text-2xl font-bold text-slate-800 mt-1">
+              Selamat Datang Kembali
+            </h3>
             <p className="text-sm text-slate-500 mt-1">
               Silakan masuk menggunakan akun karyawan atau pemilik toko Anda.
             </p>
           </div>
 
+          {errorMesage && (
+            <div className="mb-5 p-3.5 rounded-xl bg-rose-50 border border-rose-200 flex items-center gap-2.5 text-sm text-rose-700">
+              <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+              <span>{errorMesage}</span>
+            </div>
+          )}
+
           {/* TODO: Tambahkan state & event handler submit form login di sini */}
-          <form className="space-y-5">
+          <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label htmlFor="login-email" className="block text-sm font-semibold text-slate-700 mb-1.5">
+              <label
+                htmlFor="login-email"
+                className="block text-sm font-semibold text-slate-700 mb-1.5"
+              >
                 Alamat Email
               </label>
               <div className="relative">
@@ -80,7 +138,9 @@ export default function LoginPage() {
                 <input
                   id="login-email"
                   type="email"
-                  defaultValue="raka.kasir@langkahkita.id"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
                   placeholder="nama@langkahkita.id"
                   className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-slate-200 bg-white text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#F86C6B]/30 focus:border-[#F86C6B]"
                 />
@@ -89,12 +149,20 @@ export default function LoginPage() {
 
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label htmlFor="login-password" className="block text-sm font-semibold text-slate-700">
+                <label
+                  htmlFor="login-password"
+                  className="block text-sm font-semibold text-slate-700"
+                >
                   Kata Sandi / Password
                 </label>
                 {/* TODO: Tambahkan state & event handler lupa password di sini */}
                 <button
                   type="button"
+                  onClick={() =>
+                    setErrorMessage(
+                      "Hubungi Admin / Pemilik Toko untuk reset Kata Sandi Anda.",
+                    )
+                  }
                   className="text-xs font-medium text-[#F86C6B] hover:text-[#E55A59] cursor-pointer"
                 >
                   Lupa kata sandi?
@@ -105,18 +173,24 @@ export default function LoginPage() {
                 {/* TODO: Tambahkan state & event handler input password di sini */}
                 <input
                   id="login-password"
-                  type="password"
-                  defaultValue="••••••••••"
+                  type={showPassword ? "text" : "password"}
+                  required
+                  onChange={(e) => setPassword(e.target.value)}
                   placeholder="Masukkan kata sandi"
                   className="w-full pl-10 pr-10 py-2.5 rounded-lg border border-slate-200 bg-white text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#F86C6B]/30 focus:border-[#F86C6B]"
                 />
                 {/* TODO: Tambahkan state & event handler toggle show/hide password di sini */}
                 <button
                   type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
                   aria-label="Tampilkan kata sandi"
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
                 >
-                  <Eye className="w-4 h-4" />
+                  {showPassword ? (
+                    <EyeOff className="w-4 h-4" />
+                  ) : (
+                    <Eye className="w-4 h-4" />
+                  )}
                 </button>
               </div>
             </div>
@@ -136,7 +210,7 @@ export default function LoginPage() {
 
             {/* TODO: Tambahkan state & event handler login di sini */}
             <button
-              type="button"
+              type="submit"
               className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-lg bg-[#F86C6B] hover:bg-[#E55A59] text-white text-sm font-semibold shadow-sm transition-colors cursor-pointer"
             >
               <span>Masuk ke Sistem</span>
@@ -146,7 +220,9 @@ export default function LoginPage() {
 
           {/* Info Akun Demo Statis */}
           <div className="mt-8 p-4 rounded-xl bg-slate-50 border border-slate-200">
-            <p className="text-xs font-semibold text-slate-700 mb-2">Informasi Hak Akses Sistem:</p>
+            <p className="text-xs font-semibold text-slate-700 mb-2">
+              Informasi Hak Akses Sistem:
+            </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-500">
               <div className="bg-white p-2.5 rounded-lg border border-slate-200">
                 <p className="font-semibold text-slate-800">Admin / Kasir</p>
