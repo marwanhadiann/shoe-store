@@ -7,3 +7,41 @@
     color: #1e293b;
   }
 }
+
+
+@media print {
+  @page {
+    margin: 10mm;
+  }
+
+  /* Pastikan warna badge/teks seperti merah diskon & hijau kembalian tetap ikut tercetak */
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Sembunyikan seluruh elemen halaman di luar nota */
+  body * {
+    visibility: hidden !important;
+  }
+
+  /* Tampilkan kembali khusus area nota beserta seluruh isinya */
+  #nota-print-area,
+  #nota-print-area * {
+    visibility: visible !important;
+  }
+
+  /* Tarik kotak nota ke posisi paling atas-tengah kertas cetak */
+  #nota-print-area {
+    position: fixed !important;
+    top: 0 !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    width: 80mm !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    background: #ffffff !important;
+    border: 1px dashed #94a3b8 !important;
+    box-shadow: none !important;
+  }
+}

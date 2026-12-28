@@ -123,7 +123,6 @@ export default function LoginPage({ users = [], onLogin }) {
             </div>
           )}
 
-          {/* TODO: Tambahkan state & event handler submit form login di sini */}
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
               <label
@@ -134,7 +133,6 @@ export default function LoginPage({ users = [], onLogin }) {
               </label>
               <div className="relative">
                 <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                {/* TODO: Tambahkan state & event handler input email di sini */}
                 <input
                   id="login-email"
                   type="email"
@@ -155,22 +153,9 @@ export default function LoginPage({ users = [], onLogin }) {
                 >
                   Kata Sandi / Password
                 </label>
-                {/* TODO: Tambahkan state & event handler lupa password di sini */}
-                <button
-                  type="button"
-                  onClick={() =>
-                    setErrorMessage(
-                      "Hubungi Admin / Pemilik Toko untuk reset Kata Sandi Anda.",
-                    )
-                  }
-                  className="text-xs font-medium text-[#F86C6B] hover:text-[#E55A59] cursor-pointer"
-                >
-                  Lupa kata sandi?
-                </button>
               </div>
               <div className="relative">
                 <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                {/* TODO: Tambahkan state & event handler input password di sini */}
                 <input
                   id="login-password"
                   type={showPassword ? "text" : "password"}
@@ -179,7 +164,6 @@ export default function LoginPage({ users = [], onLogin }) {
                   placeholder="Masukkan kata sandi"
                   className="w-full pl-10 pr-10 py-2.5 rounded-lg border border-slate-200 bg-white text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#F86C6B]/30 focus:border-[#F86C6B]"
                 />
-                {/* TODO: Tambahkan state & event handler toggle show/hide password di sini */}
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
@@ -193,6 +177,17 @@ export default function LoginPage({ users = [], onLogin }) {
                   )}
                 </button>
               </div>
+              <button
+                type="button"
+                onClick={() =>
+                  setErrorMessage(
+                    "Hubungi Admin / Pemilik Toko untuk reset Kata Sandi Anda.",
+                  )
+                }
+                className="flex items-center justify-items-end text-xs font-medium text-[#F86C6B] hover:text-[#E55A59] cursor-pointer"
+              >
+                Lupa kata sandi?
+              </button>
             </div>
 
             <div className="flex items-center justify-between">
