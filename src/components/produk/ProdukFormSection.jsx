@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Plus, Trash2, Save, X, Layers, AlertCircle } from 'lucide-react';
 
 const SIZE_OPTIONS = ['38', '39', '40', '41', '42', '43', '44'];
@@ -38,7 +38,6 @@ export default function ProdukFormSection({
 }) {
   const isEdit = mode === 'edit' && Boolean(initialData);
 
-  // State diinisialisasi langsung dari initialData (reset otomatis memakai prop key di ProdukPage)
   const [sku, setSku] = useState(isEdit ? initialData.sku : '');
   const [name, setName] = useState(isEdit ? initialData.name : '');
   const [category, setCategory] = useState(
@@ -68,7 +67,18 @@ export default function ProdukFormSection({
 
   const [formError, setFormError] = useState('');
 
-  // Tambah baris varian baru dengan ukuran yang belum dipakai
+  // Tutup modal saat menekan tombol Escape
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        onClose?.();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
+
   const handleAddVariantRow = () => {
     const usedSizes = variants.map((v) => v.size);
     const nextSize = SIZE_OPTIONS.find((sz) => !usedSizes.includes(sz)) || '40';
@@ -120,7 +130,6 @@ export default function ProdukFormSection({
       return;
     }
 
-    // Cegah kode SKU duplikat antar produk
     const isDuplicateSku = existingProducts.some(
       (p) =>
         p.sku.toLowerCase() === trimmedSku.toLowerCase() &&
@@ -141,7 +150,6 @@ export default function ProdukFormSection({
       return;
     }
 
-    // Cegah ukuran duplikat dalam satu produk (agar kunci produk+ukuran di KasirPage tidak bentrok)
     const sizeSet = new Set();
     for (const row of variants) {
       if (sizeSet.has(row.size)) {
@@ -153,7 +161,6 @@ export default function ProdukFormSection({
       sizeSet.add(row.size);
     }
 
-    // Rapikan & urutkan varian berdasarkan ukuran naik (38 -> 44)
     const cleanedVariants = variants
       .map((row) => ({
         size: Number(row.size),
@@ -174,7 +181,6 @@ export default function ProdukFormSection({
         ? 'Stok Menipis'
         : 'Stok Aman';
 
-    // Pilih ukuran default yang tersedia untuk tampilan kartu di KasirPage
     const keepOldSelected =
       isEdit &&
       cleanedVariants.some(
@@ -204,266 +210,282 @@ export default function ProdukFormSection({
   };
 
   return (
-    <section className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
-      <div className="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50/60">
-        <div>
-          <span
-            className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold mb-1 ${
-              isEdit ? 'bg-amber-100 text-amber-700' : 'bg-rose-100 text-[#F86C6B]'
-            }`}
-          >
-            {isEdit ? `Mode Edit Produk • ${initialData.id}` : 'Mode Tambah Produk Baru'}
-          </span>
-          <h3 className="text-base font-bold text-slate-800">
-            Form Data Produk Sepatu &amp; Varian Ukuran
-          </h3>
-        </div>
-
-        <button
-          type="button"
-          onClick={onClose}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
-        >
-          <X className="w-3.5 h-3.5" />
-          <span>Tutup Form</span>
-        </button>
-      </div>
-
-      <form onSubmit={handleSubmit} className="p-6 space-y-6">
-        {/* Informasi Dasar Produk */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+    <div
+      className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4 sm:p-6"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="produk-modal-title"
+    >
+      <div
+        className="w-full max-w-4xl max-h-[90vh] bg-white rounded-2xl border border-slate-200 shadow-2xl flex flex-col overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header Popup (Tetap diam di atas) */}
+        <div className="px-6 py-4 border-b border-slate-200 flex items-start justify-between gap-3 bg-slate-50/70 shrink-0">
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              Kode SKU Induk
-            </label>
-            <input
-              type="text"
-              value={sku}
-              onChange={(e) => {
-                setSku(e.target.value);
-                setFormError('');
-              }}
-              placeholder="Contoh: CMP-GZL-LOW-HTM"
-              className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 bg-white text-sm font-mono text-slate-800 uppercase placeholder:normal-case placeholder:font-sans focus:outline-none focus:ring-2 focus:ring-[#F86C6B]/30 focus:border-[#F86C6B]"
-            />
-          </div>
-
-          <div className="md:col-span-2">
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              Nama Model Sepatu
-            </label>
-            <input
-              type="text"
-              value={name}
-              onChange={(e) => {
-                setName(e.target.value);
-                setFormError('');
-              }}
-              placeholder="Masukkan nama sepatu"
-              className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#F86C6B]/30 focus:border-[#F86C6B]"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">Kategori</label>
-            <select
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#F86C6B]/30 focus:border-[#F86C6B]"
+            <span
+              className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold mb-1 ${
+                isEdit ? 'bg-amber-100 text-amber-700' : 'bg-rose-100 text-[#F86C6B]'
+              }`}
             >
-              {categories.map((cat) => (
-                <option key={cat.id} value={cat.name}>
-                  {cat.name}
-                </option>
-              ))}
-            </select>
+              {isEdit ? `Mode Edit Produk • ${initialData.id}` : 'Mode Tambah Produk Baru'}
+            </span>
+            <h3 id="produk-modal-title" className="text-lg font-bold text-slate-800">
+              {isEdit ? 'Edit Data Produk & Varian Ukuran' : 'Tambah Produk Sepatu Baru'}
+            </h3>
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">Merek</label>
-            <select
-              value={brand}
-              onChange={(e) => setBrand(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#F86C6B]/30 focus:border-[#F86C6B]"
-            >
-              {brands.map((b) => (
-                <option key={b.id} value={b.name}>
-                  {b.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                Harga Beli (Rp)
-              </label>
-              <input
-                type="text"
-                inputMode="numeric"
-                value={formatNumberDots(buyPrice)}
-                onChange={(e) => {
-                  setBuyPrice(sanitizeDigits(e.target.value));
-                  setFormError('');
-                }}
-                placeholder="310.000"
-                className="w-full px-3 py-2.5 rounded-lg border border-slate-200 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#F86C6B]/30 focus:border-[#F86C6B]"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                Harga Jual (Rp)
-              </label>
-              <input
-                type="text"
-                inputMode="numeric"
-                value={formatNumberDots(sellPrice)}
-                onChange={(e) => {
-                  setSellPrice(sanitizeDigits(e.target.value));
-                  setFormError('');
-                }}
-                placeholder="408.000"
-                className="w-full px-3 py-2.5 rounded-lg border border-slate-200 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#F86C6B]/30 focus:border-[#F86C6B]"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Sub-Tabel Input Varian Ukuran, Warna, Stok & Stok Minimum */}
-        <div className="rounded-xl border border-slate-200 overflow-hidden">
-          <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Layers className="w-4 h-4 text-[#F86C6B]" />
-              <h4 className="text-sm font-bold text-slate-800">
-                Daftar Varian Ukuran &amp; Warna ({variants.length} baris)
-              </h4>
-            </div>
-            <button
-              type="button"
-              onClick={handleAddVariantRow}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:border-[#F86C6B] hover:text-[#F86C6B] cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Tambah Baris Varian</span>
-            </button>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase bg-white">
-                  <th className="py-3 px-4">Ukuran (EU)</th>
-                  <th className="py-3 px-4">Warna</th>
-                  <th className="py-3 px-4">{isEdit ? 'Stok Saat Ini' : 'Stok Awal (Pasang)'}</th>
-                  <th className="py-3 px-4">Stok Minimum</th>
-                  <th className="py-3 px-4 text-center">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200 text-sm">
-                {variants.map((row) => {
-                  const colorList = COLOR_OPTIONS.includes(row.color)
-                    ? COLOR_OPTIONS
-                    : [row.color, ...COLOR_OPTIONS];
-
-                  return (
-                    <tr key={row.rowId} className="bg-white">
-                      <td className="py-2.5 px-4">
-                        <select
-                          value={row.size}
-                          onChange={(e) =>
-                            handleVariantChange(row.rowId, 'size', e.target.value)
-                          }
-                          className="w-28 px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-sm text-slate-800 focus:bg-white focus:outline-none focus:border-[#F86C6B]"
-                        >
-                          {SIZE_OPTIONS.map((sz) => (
-                            <option key={sz} value={sz}>
-                              {sz}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-                      <td className="py-2.5 px-4">
-                        <select
-                          value={row.color}
-                          onChange={(e) =>
-                            handleVariantChange(row.rowId, 'color', e.target.value)
-                          }
-                          className="w-36 px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-sm text-slate-800 focus:bg-white focus:outline-none focus:border-[#F86C6B]"
-                        >
-                          {colorList.map((clr) => (
-                            <option key={clr} value={clr}>
-                              {clr}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-                      <td className="py-2.5 px-4">
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          value={row.stock}
-                          onChange={(e) =>
-                            handleVariantChange(row.rowId, 'stock', e.target.value)
-                          }
-                          className="w-28 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-sm text-slate-800 focus:outline-none focus:border-[#F86C6B]"
-                        />
-                      </td>
-                      <td className="py-2.5 px-4">
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          value={row.minStock}
-                          onChange={(e) =>
-                            handleVariantChange(row.rowId, 'minStock', e.target.value)
-                          }
-                          className="w-28 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-sm text-slate-800 focus:outline-none focus:border-[#F86C6B]"
-                        />
-                      </td>
-                      <td className="py-2.5 px-4 text-center">
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveVariantRow(row.rowId)}
-                          aria-label="Hapus varian"
-                          className="p-1.5 rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        {/* Pesan Validasi Form */}
-        {formError && (
-          <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 flex items-center gap-2 text-xs text-rose-700">
-            <AlertCircle className="w-4 h-4 shrink-0" />
-            <span>{formError}</span>
-          </div>
-        )}
-
-        {/* Tombol Simpan Form */}
-        <div className="flex items-center justify-end gap-3 pt-2">
           <button
             type="button"
+            aria-label="Tutup modal produk"
             onClick={onClose}
-            className="px-4 py-2.5 rounded-lg border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+            className="p-2 rounded-lg border border-slate-200 bg-white text-slate-500 hover:bg-slate-100 hover:text-slate-700 transition-colors cursor-pointer shrink-0"
           >
-            Batal
-          </button>
-          <button
-            type="submit"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#F86C6B] hover:bg-[#E55A59] text-white text-sm font-semibold shadow-sm transition-colors cursor-pointer"
-          >
-            <Save className="w-4 h-4" />
-            <span>{isEdit ? 'Simpan Perubahan' : 'Simpan Produk & Varian'}</span>
+            <X className="w-4 h-4" />
           </button>
         </div>
-      </form>
-    </section>
+
+        {/* Form Wrapper (flex-1 min-h-0 wajib agar bagian tengah yang di-scroll, bukan footer terdorong keluar) */}
+        <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
+          {/* Body Scrollable di Tengah */}
+          <div className="flex-1 overflow-y-auto p-6 space-y-6">
+            {/* Informasi Dasar Produk */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Kode SKU Induk
+                </label>
+                <input
+                  type="text"
+                  value={sku}
+                  onChange={(e) => {
+                    setSku(e.target.value);
+                    setFormError('');
+                  }}
+                  placeholder="Contoh: CMP-GZL-LOW-HTM"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 bg-white text-sm font-mono text-slate-800 uppercase placeholder:normal-case placeholder:font-sans focus:outline-none focus:ring-2 focus:ring-[#F86C6B]/30 focus:border-[#F86C6B]"
+                />
+              </div>
+
+              <div className="md:col-span-2">
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Nama Model Sepatu
+                </label>
+                <input
+                  type="text"
+                  value={name}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    setFormError('');
+                  }}
+                  placeholder="Masukkan nama sepatu"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#F86C6B]/30 focus:border-[#F86C6B]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">Kategori</label>
+                <select
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#F86C6B]/30 focus:border-[#F86C6B]"
+                >
+                  {categories.map((cat) => (
+                    <option key={cat.id} value={cat.name}>
+                      {cat.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">Merek</label>
+                <select
+                  value={brand}
+                  onChange={(e) => setBrand(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#F86C6B]/30 focus:border-[#F86C6B]"
+                >
+                  {brands.map((b) => (
+                    <option key={b.id} value={b.name}>
+                      {b.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Harga Beli (Rp)
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={formatNumberDots(buyPrice)}
+                    onChange={(e) => {
+                      setBuyPrice(sanitizeDigits(e.target.value));
+                      setFormError('');
+                    }}
+                    placeholder="310.000"
+                    className="w-full px-3 py-2.5 rounded-lg border border-slate-200 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#F86C6B]/30 focus:border-[#F86C6B]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Harga Jual (Rp)
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={formatNumberDots(sellPrice)}
+                    onChange={(e) => {
+                      setSellPrice(sanitizeDigits(e.target.value));
+                      setFormError('');
+                    }}
+                    placeholder="408.000"
+                    className="w-full px-3 py-2.5 rounded-lg border border-slate-200 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#F86C6B]/30 focus:border-[#F86C6B]"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Sub-Tabel Input Varian Ukuran, Warna, Stok & Stok Minimum */}
+            <div className="rounded-xl border border-slate-200 overflow-hidden">
+              <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Layers className="w-4 h-4 text-[#F86C6B]" />
+                  <h4 className="text-sm font-bold text-slate-800">
+                    Daftar Varian Ukuran &amp; Warna ({variants.length} baris)
+                  </h4>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleAddVariantRow}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:border-[#F86C6B] hover:text-[#F86C6B] cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Tambah Baris Varian</span>
+                </button>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase bg-white">
+                      <th className="py-3 px-4">Ukuran (EU)</th>
+                      <th className="py-3 px-4">Warna</th>
+                      <th className="py-3 px-4">{isEdit ? 'Stok Saat Ini' : 'Stok Awal (Pasang)'}</th>
+                      <th className="py-3 px-4">Stok Minimum</th>
+                      <th className="py-3 px-4 text-center">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200 text-sm">
+                    {variants.map((row) => {
+                      const colorList = COLOR_OPTIONS.includes(row.color)
+                        ? COLOR_OPTIONS
+                        : [row.color, ...COLOR_OPTIONS];
+
+                      return (
+                        <tr key={row.rowId} className="bg-white">
+                          <td className="py-2.5 px-4">
+                            <select
+                              value={row.size}
+                              onChange={(e) =>
+                                handleVariantChange(row.rowId, 'size', e.target.value)
+                              }
+                              className="w-28 px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-sm text-slate-800 focus:bg-white focus:outline-none focus:border-[#F86C6B]"
+                            >
+                              {SIZE_OPTIONS.map((sz) => (
+                                <option key={sz} value={sz}>
+                                  {sz}
+                                </option>
+                              ))}
+                            </select>
+                          </td>
+                          <td className="py-2.5 px-4">
+                            <select
+                              value={row.color}
+                              onChange={(e) =>
+                                handleVariantChange(row.rowId, 'color', e.target.value)
+                              }
+                              className="w-36 px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-sm text-slate-800 focus:bg-white focus:outline-none focus:border-[#F86C6B]"
+                            >
+                              {colorList.map((clr) => (
+                                <option key={clr} value={clr}>
+                                  {clr}
+                                </option>
+                              ))}
+                            </select>
+                          </td>
+                          <td className="py-2.5 px-4">
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              value={row.stock}
+                              onChange={(e) =>
+                                handleVariantChange(row.rowId, 'stock', e.target.value)
+                              }
+                              className="w-28 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-sm text-slate-800 focus:outline-none focus:border-[#F86C6B]"
+                            />
+                          </td>
+                          <td className="py-2.5 px-4">
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              value={row.minStock}
+                              onChange={(e) =>
+                                handleVariantChange(row.rowId, 'minStock', e.target.value)
+                              }
+                              className="w-28 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-sm text-slate-800 focus:outline-none focus:border-[#F86C6B]"
+                            />
+                          </td>
+                          <td className="py-2.5 px-4 text-center">
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveVariantRow(row.rowId)}
+                              aria-label="Hapus varian"
+                              className="p-1.5 rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Pesan Validasi Form */}
+            {formError && (
+              <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 flex items-center gap-2 text-xs text-rose-700">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{formError}</span>
+              </div>
+            )}
+          </div>
+
+          {/* Footer Tombol (Tetap diam di bawah) */}
+          <div className="px-6 py-4 border-t border-slate-200 bg-slate-50/70 flex items-center justify-end gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2.5 rounded-lg border border-slate-200 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#F86C6B] hover:bg-[#E55A59] text-white text-sm font-semibold shadow-sm transition-colors cursor-pointer"
+            >
+              <Save className="w-4 h-4" />
+              <span>{isEdit ? 'Simpan Perubahan' : 'Simpan Produk & Varian'}</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
   );
 }

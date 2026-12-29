@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import {
   Plus,
   Search,
@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { formatRupiah } from '../data/mockData';
 import ProdukFormSection from '../components/produk/ProdukFormSection';
+import ConfirmDeleteModal from '../components/common/ConfirmDeleteModal';
 
 const formatNowDateTime = () => {
   const now = new Date();
@@ -56,16 +57,15 @@ export default function ProdukPage({
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedBrand, setSelectedBrand] = useState('all');
 
-  // Kontrol form tambah/edit: null | 'add' | 'edit'
+  // Kontrol popup modal tambah/edit: null | 'add' | 'edit'
   const [formMode, setFormMode] = useState(null);
   const [editingProduct, setEditingProduct] = useState(null);
 
-  // Modal detail varian & konfirmasi hapus inline
+  // Modal detail varian & popup konfirmasi hapus
   const [detailProductId, setDetailProductId] = useState(null);
-  const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
 
   const [feedback, setFeedback] = useState(null);
-  const formContainerRef = useRef(null);
 
   const hasActiveFilter =
     searchQuery.trim() !== '' || selectedCategory !== 'all' || selectedBrand !== 'all';
@@ -85,28 +85,19 @@ export default function ProdukPage({
     return matchSearch && matchCategory && matchBrand;
   });
 
-  // Ambil objek detail langsung dari state products agar angka stok selalu real-time
   const detailProduct = products.find((p) => p.id === detailProductId) || null;
-
-  const scrollToForm = () => {
-    setTimeout(() => {
-      formContainerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 50);
-  };
 
   const handleOpenAddForm = () => {
     setEditingProduct(null);
     setFormMode('add');
     setFeedback(null);
-    scrollToForm();
   };
 
   const handleOpenEditForm = (product) => {
     setEditingProduct(product);
     setFormMode('edit');
-    setConfirmDeleteId(null);
+    setDeleteTarget(null);
     setFeedback(null);
-    scrollToForm();
   };
 
   const handleCloseForm = () => {
@@ -138,10 +129,8 @@ export default function ProdukPage({
         ...payload,
       };
 
-      // Taruh produk baru di paling atas tabel agar langsung terlihat
       setProducts((prev) => [newProduct, ...prev]);
 
-      // Catat stok awal tiap varian (> 0) sebagai riwayat Stok Masuk
       if (typeof setStockMutations === 'function') {
         const stockedVariants = payload.variants.filter((v) => v.stock > 0);
         if (stockedVariants.length > 0) {
@@ -173,7 +162,6 @@ export default function ProdukPage({
         )
       );
 
-      // Jika ada selisih stok saat edit produk, catat ke Riwayat Mutasi sebagai Retur / Koreksi
       if (typeof setStockMutations === 'function') {
         const diffLogs = [];
         for (const newVar of payload.variants) {
@@ -214,17 +202,18 @@ export default function ProdukPage({
     handleCloseForm();
   };
 
-  const handleConfirmDelete = (product) => {
-    if (typeof setProducts !== 'function') return;
+  const handleConfirmDelete = () => {
+    if (!deleteTarget || typeof setProducts !== 'function') return;
 
-    setProducts((prev) => prev.filter((item) => item.id !== product.id));
-    if (detailProductId === product.id) setDetailProductId(null);
-    if (editingProduct?.id === product.id) handleCloseForm();
-    setConfirmDeleteId(null);
+    setProducts((prev) => prev.filter((item) => item.id !== deleteTarget.id));
+    if (detailProductId === deleteTarget.id) setDetailProductId(null);
+    if (editingProduct?.id === deleteTarget.id) handleCloseForm();
+
     setFeedback({
       type: 'success',
-      message: `Produk "${product.name}" (${product.sku}) berhasil dihapus.`,
+      message: `Produk "${deleteTarget.name}" (${deleteTarget.sku}) berhasil dihapus.`,
     });
+    setDeleteTarget(null);
   };
 
   return (
@@ -406,51 +395,32 @@ export default function ProdukPage({
                         </span>
                       </td>
                       <td className="py-4 px-5">
-                        {confirmDeleteId === product.id ? (
-                          <div className="flex items-center justify-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => handleConfirmDelete(product)}
-                              className="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer"
-                            >
-                              Ya
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setConfirmDeleteId(null)}
-                              className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
-                            >
-                              Batal
-                            </button>
-                          </div>
-                        ) : (
-                          <div className="flex items-center justify-center gap-1.5">
-                            <button
-                              type="button"
-                              title="Detail Varian"
-                              onClick={() => setDetailProductId(product.id)}
-                              className="p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-800 cursor-pointer"
-                            >
-                              <Eye className="w-4 h-4" />
-                            </button>
-                            <button
-                              type="button"
-                              title="Edit Produk"
-                              onClick={() => handleOpenEditForm(product)}
-                              className="p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-amber-50 hover:text-amber-600 hover:border-amber-200 cursor-pointer"
-                            >
-                              <Pencil className="w-4 h-4" />
-                            </button>
-                            <button
-                              type="button"
-                              title="Hapus Produk"
-                              onClick={() => setConfirmDeleteId(product.id)}
-                              className="p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 cursor-pointer"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          </div>
-                        )}
+                        <div className="flex items-center justify-center gap-1.5">
+                          <button
+                            type="button"
+                            title="Detail Varian"
+                            onClick={() => setDetailProductId(product.id)}
+                            className="p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-800 cursor-pointer"
+                          >
+                            <Eye className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            title="Edit Produk"
+                            onClick={() => handleOpenEditForm(product)}
+                            className="p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-amber-50 hover:text-amber-600 hover:border-amber-200 cursor-pointer"
+                          >
+                            <Pencil className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            title="Hapus Produk"
+                            onClick={() => setDeleteTarget(product)}
+                            className="p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 cursor-pointer"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -461,33 +431,33 @@ export default function ProdukPage({
         </div>
       </section>
 
-      {/* Form Tambah / Edit Produk & Sub-tabel Varian (muncul saat diklik) */}
+      {/* Popup Modal Tambah / Edit Produk & Sub-tabel Varian */}
       {formMode && (
-        <div ref={formContainerRef} className="scroll-mt-20">
-          <ProdukFormSection
-            key={editingProduct ? editingProduct.id : 'new'}
-            mode={formMode}
-            initialData={editingProduct}
-            categories={categories}
-            brands={brands}
-            existingProducts={products}
-            onSave={handleSaveProduct}
-            onClose={handleCloseForm}
-          />
-        </div>
+        <ProdukFormSection
+          key={editingProduct ? editingProduct.id : 'new'}
+          mode={formMode}
+          initialData={editingProduct}
+          categories={categories}
+          brands={brands}
+          existingProducts={products}
+          onSave={handleSaveProduct}
+          onClose={handleCloseForm}
+        />
       )}
 
-      {/* Modal Detail Varian Produk */}
+      {/* Popup Modal Detail Varian Produk */}
       {detailProduct && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4"
           onClick={() => setDetailProductId(null)}
+          role="dialog"
+          aria-modal="true"
         >
           <div
-            className="w-full max-w-2xl bg-white rounded-2xl border border-slate-200 shadow-xl overflow-hidden"
+            className="w-full max-w-2xl max-h-[90vh] bg-white rounded-2xl border border-slate-200 shadow-2xl flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-6 py-4 border-b border-slate-200 flex items-start justify-between gap-3">
+            <div className="px-6 py-4 border-b border-slate-200 flex items-start justify-between gap-3 shrink-0">
               <div>
                 <p className="text-xs font-mono font-semibold text-[#F86C6B]">
                   {detailProduct.sku}
@@ -507,8 +477,7 @@ export default function ProdukPage({
               </button>
             </div>
 
-            <div className="p-6 space-y-5">
-              {/* Ringkasan Harga & Margin */}
+            <div className="flex-1 overflow-y-auto p-6 space-y-5">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
                   <p className="text-[11px] font-medium text-slate-500">Harga Beli</p>
@@ -530,7 +499,6 @@ export default function ProdukPage({
                 </div>
               </div>
 
-              {/* Tabel Stok per Ukuran */}
               <div className="rounded-xl border border-slate-200 overflow-hidden">
                 <table className="w-full text-left border-collapse">
                   <thead>
@@ -585,6 +553,17 @@ export default function ProdukPage({
           </div>
         </div>
       )}
+
+      {/* Popup Konfirmasi Hapus Produk */}
+      <ConfirmDeleteModal
+        isOpen={Boolean(deleteTarget)}
+        title="Hapus Produk"
+        itemLabel="produk"
+        itemName={deleteTarget?.name || ''}
+        itemDetail={deleteTarget ? `${deleteTarget.sku} • ${deleteTarget.totalStock} Pasang` : ''}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }
